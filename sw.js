@@ -62,7 +62,8 @@ self.addEventListener('fetch', (event) => {
   // online; the cached shell answers only when the network is truly gone.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      // GitHub Pages can cache HTML for minutes; a deploy needs a fresh shell.
+      fetch(request, { cache: 'no-store' })
         .then((response) => {
           // Keep the offline shell current from each successful root load.
           if (response.ok && url.pathname === '/') {
