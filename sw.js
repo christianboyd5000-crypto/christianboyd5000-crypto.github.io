@@ -61,9 +61,17 @@ self.addEventListener('fetch', (event) => {
   // Navigations: network-first, so a fresh deploy's HTML always wins while
   // online; the cached shell answers only when the network is truly gone.
   if (request.mode === 'navigate') {
+    const navigation = fetch(request, { cache: 'no-store' });
+    // An online visit to any screen must refresh the separate root fallback;
+    // otherwise a later offline launch can reopen an obsolete deployment.
+    if (url.pathname !== '/') {
+      event.waitUntil(navigation.then((response) => response.ok ? fetch('/', { cache: 'no-store' }) : null)
+        .then((response) => response && response.ok ? caches.open(SHELL_CACHE).then((cache) => cache.put('/', response.clone())) : undefined)
+        .catch(() => undefined));
+    }
     event.respondWith(
       // GitHub Pages can cache HTML for minutes; a deploy needs a fresh shell.
-      fetch(request, { cache: 'no-store' })
+      navigation
         .then((response) => {
           // Keep the offline shell current from each successful root load.
           if (response.ok && url.pathname === '/') {
